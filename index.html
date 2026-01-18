@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICF-SL MFL-DHIS2 Facility Matching Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #f0f4f8; font-family: 'Oswald', Arial, sans-serif; color: #000000; font-weight: 500; padding: 20px; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+        .page-container { width: 100%; max-width: 1500px; margin: 0 auto; }
+        .page-header { background: linear-gradient(135deg, #004080 0%, #0066cc 100%); color: #ffffff; padding: 25px 30px; text-align: center; margin-bottom: 15px; border-radius: 12px 12px 0 0; box-shadow: 0 4px 20px rgba(0,64,128,0.3); }
+        .logo-row { display: flex; justify-content: center; align-items: center; gap: 30px; margin-bottom: 15px; }
+        .logo-box { background: #ffffff; border-radius: 10px; padding: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .logo-box img { width: 100px; height: auto; border-radius: 6px; }
+        .page-header h3 { margin: 12px 0 5px; font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+        .page-header .tagline { margin: 0; font-size: 10px; font-weight: 500; opacity: 0.9; }
+        .page-header h1 { margin: 20px 0 10px; font-size: 26px; font-weight: 700; letter-spacing: 2px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .page-header .subtitle { font-size: 14px; font-weight: 500; opacity: 0.95; }
+        .content-card { border: none; border-radius: 12px; padding: 0; background-color: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-bottom: 15px; overflow: hidden; }
+        .content-inner { padding: 30px; }
+        
+        .section-header { background: linear-gradient(135deg, #004080 0%, #0056b3 100%); color: #ffffff; padding: 15px 20px; margin-bottom: 20px; border-radius: 8px; display: flex; align-items: center; gap: 15px; box-shadow: 0 2px 10px rgba(0,64,128,0.2); }
+        .section-icon { background: #ffffff; color: #004080; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        .section-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+        
+        .step-indicator { display: flex; justify-content: center; gap: 10px; margin-bottom: 2rem; flex-wrap: wrap; }
+        .step-badge { padding: 12px 24px; border-radius: 30px; font-weight: 700; font-size: 13px; border: 2px solid #004080; background: #fff; color: #004080; transition: all 0.3s ease; }
+        .step-badge.active { background: linear-gradient(135deg, #004080 0%, #0066cc 100%); color: #fff; transform: scale(1.05); box-shadow: 0 4px 15px rgba(0,64,128,0.3); }
+        .step-badge.completed { background: linear-gradient(135deg, #28a745 0%, #34ce57 100%); color: #fff; border-color: #28a745; }
+        
+        .upload-section { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 2rem; border-radius: 12px; border: 3px dashed #004080; text-align: center; margin: 1rem 0; transition: all 0.3s ease; }
+        .upload-section:hover { border-color: #0056b3; background: linear-gradient(135deg, #e7f3ff 0%, #d0e8ff 100%); transform: translateY(-2px); }
+        .upload-section.dhis2 { border-color: #17a2b8; }
+        .upload-section.dhis2:hover { border-color: #138496; background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%); }
+        .upload-section.mfl { border-color: #28a745; }
+        .upload-section.mfl:hover { border-color: #1e7e34; background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); }
+        .upload-section h4 { color: #004080; margin-bottom: 0.5rem; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .upload-section.dhis2 h4 { color: #17a2b8; }
+        .upload-section.mfl h4 { color: #28a745; }
+        .upload-section p { color: #666; font-size: 13px; }
+        
+        .file-input-wrapper { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: linear-gradient(135deg, #004080 0%, #0056b3 100%); color: white; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 700; text-transform: uppercase; font-family: 'Oswald', sans-serif; margin-top: 1rem; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,64,128,0.3); }
+        .file-input-wrapper:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,64,128,0.4); }
+        .file-input-wrapper.dhis2 { background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); }
+        .file-input-wrapper.mfl { background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); }
+        .file-input-wrapper input[type="file"] { position: absolute; left: -9999px; }
+        
+        .btn { padding: 14px 28px; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; font-family: 'Oswald', sans-serif; margin: 5px; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: inline-flex; align-items: center; gap: 8px; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+        .btn-primary { background: linear-gradient(135deg, #004080 0%, #0056b3 100%); color: #ffffff; }
+        .btn-secondary { background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); color: #ffffff; }
+        .btn-success { background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); color: #ffffff; }
+        .btn-gold { background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%); color: #000; }
+        .btn-orange { background: linear-gradient(135deg, #fd7e14 0%, #dc6502 100%); color: #fff; }
+        .btn-cyan { background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); color: #fff; }
+        
+        .alert { padding: 1rem 1.5rem; border-radius: 8px; margin: 1rem 0; font-weight: 500; border-left: 5px solid; display: flex; align-items: center; gap: 12px; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-error { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        .alert-info { background: #e7f3ff; border-color: #004080; color: #004080; }
+        .alert-warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        
+        .hidden { display: none !important; }
+        
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; font-weight: 700; color: #004080; }
+        .form-control { width: 100%; padding: 0.875rem 1rem; border: 2px solid #dee2e6; border-radius: 8px; font-size: 14px; background: #ffffff; color: #000; font-family: 'Oswald', sans-serif; font-weight: 500; transition: all 0.3s; }
+        .form-control:focus { outline: none; border-color: #004080; box-shadow: 0 0 0 4px rgba(0,64,128,0.1); }
+        
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+        
+        .config-card { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 1.5rem; border-radius: 12px; border: 2px solid #dee2e6; margin: 1rem 0; }
+        .config-card h4 { color: #004080; margin-bottom: 1rem; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        
+        /* Charts Section */
+        .charts-section { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border-radius: 16px; padding: 25px; margin: 20px 0; box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+        .charts-section h3 { color: #fff; text-align: center; margin-bottom: 20px; font-size: 20px; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; align-items: start; }
+        @media (max-width: 1000px) { .charts-grid { grid-template-columns: 1fr; } }
+        
+        .chart-container { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 20px; backdrop-filter: blur(10px); }
+        .chart-container h4 { color: #fff; text-align: center; margin-bottom: 15px; font-size: 14px; letter-spacing: 0.5px; }
+        .chart-wrapper { position: relative; height: 220px; }
+        
+        /* Stats Cards */
+        .overlap-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 25px; }
+        @media (max-width: 900px) { .overlap-stats { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 600px) { .overlap-stats { grid-template-columns: repeat(2, 1fr); } }
+        
+        .overlap-stat-card { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 20px 15px; text-align: center; border: 2px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+        .overlap-stat-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.3); }
+        .overlap-stat-card .stat-icon { font-size: 28px; margin-bottom: 8px; }
+        .overlap-stat-card .stat-icon .material-symbols-outlined { font-size: 32px; }
+        .overlap-stat-card .stat-label { color: rgba(255,255,255,0.7); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .overlap-stat-card .stat-value { font-size: 2rem; font-weight: 700; }
+        .overlap-stat-card.dhis2 { border-color: #17a2b8; }
+        .overlap-stat-card.dhis2 .stat-value { color: #17a2b8; }
+        .overlap-stat-card.dhis2 .stat-icon { color: #17a2b8; }
+        .overlap-stat-card.mfl { border-color: #28a745; }
+        .overlap-stat-card.mfl .stat-value { color: #28a745; }
+        .overlap-stat-card.mfl .stat-icon { color: #28a745; }
+        .overlap-stat-card.both { border-color: #6f42c1; }
+        .overlap-stat-card.both .stat-value { color: #a78bfa; }
+        .overlap-stat-card.both .stat-icon { color: #a78bfa; }
+        .overlap-stat-card.dhis2-only { border-color: #fd7e14; }
+        .overlap-stat-card.dhis2-only .stat-value { color: #fd7e14; }
+        .overlap-stat-card.dhis2-only .stat-icon { color: #fd7e14; }
+        .overlap-stat-card.mfl-only { border-color: #e83e8c; }
+        .overlap-stat-card.mfl-only .stat-value { color: #e83e8c; }
+        .overlap-stat-card.mfl-only .stat-icon { color: #e83e8c; }
+        
+        .table-container { max-height: 500px; overflow: auto; border: 2px solid #dee2e6; border-radius: 10px; margin: 1rem 0; box-shadow: inset 0 2px 10px rgba(0,0,0,0.05); }
+        .results-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .results-table th { background: linear-gradient(135deg, #004080 0%, #0056b3 100%); color: #ffffff; padding: 0.875rem; text-align: left; font-weight: 700; position: sticky; top: 0; z-index: 10; }
+        .results-table td { padding: 0.625rem 0.875rem; border-bottom: 1px solid #e9ecef; }
+        .results-table tr:nth-child(even) { background: #f8f9fa; }
+        .results-table tr:hover { background: #e7f3ff; }
+        .results-table tr.match { background: #d4edda; }
+        .results-table tr.match:hover { background: #c3e6cb; }
+        .results-table tr.unmatch { background: #f8d7da; }
+        .results-table tr.unmatch:hover { background: #f5c6cb; }
+        .results-table tr.applied { background: #cce5ff; }
+        .results-table tr.applied:hover { background: #b8daff; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+        .stats-card { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 1.25rem; border-radius: 10px; text-align: center; border: 2px solid #dee2e6; transition: all 0.3s; }
+        .stats-card:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .stats-card h4 { color: #666; font-size: 11px; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stats-card .value { font-size: 1.75rem; color: #004080; font-weight: 700; }
+        .stats-card.success { border-color: #28a745; }
+        .stats-card.success .value { color: #28a745; }
+        .stats-card.warning { border-color: #dc3545; }
+        .stats-card.warning .value { color: #dc3545; }
+        
+        .slider-container { margin: 1.5rem 0; }
+        .slider-container label { display: block; margin-bottom: 0.5rem; font-weight: 700; color: #004080; }
+        .slider { width: 100%; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%); outline: none; -webkit-appearance: none; }
+        .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #004080; cursor: pointer; border: 4px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.3); transition: all 0.2s; }
+        .slider::-webkit-slider-thumb:hover { transform: scale(1.1); }
+        .slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #004080; cursor: pointer; border: 4px solid #fff; }
+        .threshold-display { text-align: center; font-size: 2.5rem; font-weight: 700; color: #004080; margin: 0.5rem 0; text-shadow: 0 2px 4px rgba(0,64,128,0.2); }
+        
+        .rename-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+        .rename-grid .arrow { color: #004080; font-weight: 700; font-size: 18px; }
+        .rename-input { padding: 0.625rem; border: 2px solid #dee2e6; border-radius: 6px; font-family: 'Oswald', sans-serif; transition: all 0.3s; }
+        .rename-input:focus { border-color: #004080; outline: none; box-shadow: 0 0 0 3px rgba(0,64,128,0.1); }
+        
+        .file-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-top: 10px; }
+        .file-status.loaded { background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); color: #155724; border: 1px solid #28a745; }
+        .file-status.pending { background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%); color: #856404; border: 1px solid #ffc107; }
+        
+        .match-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .match-badge.match { background: linear-gradient(135deg, #28a745 0%, #34ce57 100%); color: #fff; }
+        .match-badge.unmatch { background: linear-gradient(135deg, #dc3545 0%, #e4606d 100%); color: #fff; }
+        .match-badge.applied { background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: #fff; }
+        
+        .loading-spinner { border: 4px solid rgba(0,64,128,0.2); border-top: 4px solid #004080; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 30px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .value-cell { font-weight: 600; }
+        .value-cell.dhis2 { color: #17a2b8; }
+        .value-cell.mfl { color: #28a745; }
+        
+        .button-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 2rem; }
+        
+        .reference-values-box { background: linear-gradient(135deg, #e7f3ff 0%, #d0e8ff 100%); border: 2px solid #17a2b8; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+        .reference-values-box h5 { color: #17a2b8; font-size: 14px; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px; }
+        .reference-values-list { max-height: 150px; overflow-y: auto; font-size: 12px; color: #333; }
+        .reference-values-list span { display: inline-block; background: #fff; border: 1px solid #17a2b8; padding: 3px 10px; margin: 3px; border-radius: 6px; transition: all 0.2s; }
+        .reference-values-list span:hover { background: #17a2b8; color: #fff; }
+        
+        .page-footer { background: linear-gradient(135deg, #004080 0%, #0066cc 100%); color: #ffffff; padding: 25px 30px; text-align: center; font-size: 13px; line-height: 1.7; border-radius: 0 0 12px 12px; }
+        .page-footer p { margin: 6px 0 0; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-header">
+            <div class="logo-row">
+                <div class="logo-box">
+                    <img src="https://github.com/mohamedsillahkanu/gdp-dashboard-2/raw/6c7463b0d5c3be150aafae695a4bcbbd8aeb1499/ICF-SL.jpg" alt="ICF-SL Logo">
+                </div>
+            </div>
+            <h3>Informatics Consultancy Firm-Sierra Leone (ICF-SL)</h3>
+            <p class="tagline"><em>Driving Data-Driven Solutions for Health and Development</em></p>
+            <h1><span class="material-symbols-outlined">compare_arrows</span> MFL-DHIS2 FACILITY MATCHING TOOL</h1>
+            <p class="subtitle">Harmonize Master Facility List with DHIS2 Health Facility Names</p>
+        </div>
+
+        <div class="content-card">
+            <div class="content-inner">
+                <div id="alertContainer"></div>
+
+                <!-- Step Indicator -->
+                <div class="step-indicator">
+                    <span class="step-badge active" id="stepBadge1">1. Upload Files</span>
+                    <span class="step-badge" id="stepBadge2">2. Rename Columns</span>
+                    <span class="step-badge" id="stepBadge3">3. Select & Match</span>
+                    <span class="step-badge" id="stepBadge4">4. Results</span>
+                </div>
+
+                <!-- Step 1: File Upload -->
+                <div id="step1">
+                    <div class="section-header">
+                        <span class="section-icon">1</span>
+                        <span class="section-title">UPLOAD YOUR DATA FILES</span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="upload-section dhis2">
+                            <h4><span class="material-symbols-outlined">database</span> DHIS2 DATA (Reference)</h4>
+                            <p>Upload the DHIS2 organization unit/facility list</p>
+                            <p style="font-size:11px; color:#17a2b8; margin-top:5px;"><em>This is the reference standard for facility names</em></p>
+                            <label class="file-input-wrapper dhis2">
+                                <span class="material-symbols-outlined">upload_file</span>
+                                Choose DHIS2 File
+                                <input type="file" id="dhis2FileInput" accept=".csv,.xlsx,.xls">
+                            </label>
+                            <div id="dhis2FileStatus"></div>
+                        </div>
+
+                        <div class="upload-section mfl">
+                            <h4><span class="material-symbols-outlined">local_hospital</span> MFL DATA (To Standardize)</h4>
+                            <p>Upload the Master Facility List data</p>
+                            <p style="font-size:11px; color:#28a745; margin-top:5px;"><em>Names will be matched to DHIS2 standard</em></p>
+                            <label class="file-input-wrapper mfl">
+                                <span class="material-symbols-outlined">upload_file</span>
+                                Choose MFL File
+                                <input type="file" id="mflFileInput" accept=".csv,.xlsx,.xls">
+                            </label>
+                            <div id="mflFileStatus"></div>
+                        </div>
+                    </div>
+
+                    <div id="proceedContainer" class="hidden" style="text-align: center; margin-top: 1.5rem;">
+                        <button id="proceedToRenameBtn" class="btn btn-primary">
+                            Proceed to Column Renaming
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Column Renaming -->
+                <div id="step2" class="hidden">
+                    <div class="section-header">
+                        <span class="section-icon">2</span>
+                        <span class="section-title">RENAME COLUMNS (OPTIONAL)</span>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <span class="material-symbols-outlined">lightbulb</span>
+                        <span><strong>Optional:</strong> Rename columns to standardize names across datasets. Leave as-is if no changes needed.</span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="config-card" style="border-color:#17a2b8;">
+                            <h4 style="color:#17a2b8;"><span class="material-symbols-outlined">database</span> DHIS2 Data Columns</h4>
+                            <div id="dhis2Renaming"></div>
+                        </div>
+                        <div class="config-card" style="border-color:#28a745;">
+                            <h4 style="color:#28a745;"><span class="material-symbols-outlined">local_hospital</span> MFL Data Columns</h4>
+                            <div id="mflRenaming"></div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 1.5rem;">
+                        <button id="applyRenamingBtn" class="btn btn-primary">
+                            Apply Renaming & Continue
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </button>
+                        <button id="skipRenamingBtn" class="btn btn-secondary">
+                            <span class="material-symbols-outlined">skip_next</span>
+                            Skip (No Changes)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Column Selection and Matching -->
+                <div id="step3" class="hidden">
+                    <div class="section-header">
+                        <span class="section-icon">3</span>
+                        <span class="section-title">SELECT COLUMNS & PERFORM MATCHING</span>
+                    </div>
+
+                    <div class="config-card">
+                        <h4><span class="material-symbols-outlined">view_column</span> Select Facility Name Columns to Match</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="dhis2Column" style="color:#17a2b8;">
+                                    <span class="material-symbols-outlined">database</span>
+                                    Facility Name Column in DHIS2 (Reference):
+                                </label>
+                                <select id="dhis2Column" class="form-control" style="border-color:#17a2b8;">
+                                    <option value="">-- Select Column --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mflColumn" style="color:#28a745;">
+                                    <span class="material-symbols-outlined">local_hospital</span>
+                                    Facility Name Column in MFL (To Standardize):
+                                </label>
+                                <select id="mflColumn" class="form-control" style="border-color:#28a745;">
+                                    <option value="">-- Select Column --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-card">
+                        <h4><span class="material-symbols-outlined">tune</span> Set Match Threshold</h4>
+                        <p style="color: #666; font-size: 13px; margin-bottom: 1rem;">
+                            MFL facilities with similarity score ≥ threshold will be marked as <strong>MATCH</strong> and standardized to the DHIS2 name.
+                        </p>
+                        <div class="slider-container">
+                            <input type="range" id="threshold" class="slider" min="0" max="100" value="70">
+                            <div class="threshold-display"><span id="thresholdValue">70</span>%</div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top:10px;">
+                            <span>0% (Match All)</span>
+                            <span>50% (Loose)</span>
+                            <span style="color:#004080; font-weight:700;">70% (Recommended)</span>
+                            <span>100% (Exact Only)</span>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 1.5rem;">
+                        <button id="performMatchingBtn" class="btn btn-gold" style="font-size: 16px; padding: 18px 36px;">
+                            <span class="material-symbols-outlined">search</span>
+                            PERFORM FUZZY MATCHING
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Results -->
+                <div id="step4" class="hidden">
+                    <div class="section-header">
+                        <span class="section-icon">4</span>
+                        <span class="section-title">MATCHING RESULTS & ANALYSIS</span>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="charts-section" id="chartsSection">
+                        <h3><span class="material-symbols-outlined" style="color:#fff;">analytics</span> FACILITY OVERLAP ANALYSIS</h3>
+                        
+                        <div class="overlap-stats" id="overlapStats">
+                            <!-- Stats cards will be inserted here -->
+                        </div>
+                        
+                        <div class="charts-grid">
+                            <div class="chart-container">
+                                <h4>FACILITY COUNTS</h4>
+                                <div class="chart-wrapper">
+                                    <canvas id="barChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <h4>OVERLAP DISTRIBUTION</h4>
+                                <div class="chart-wrapper">
+                                    <canvas id="doughnutChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <h4>MATCH STATUS</h4>
+                                <div class="chart-wrapper">
+                                    <canvas id="pieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid" id="resultsStats"></div>
+                    
+                    <div id="dhis2ValuesContainer"></div>
+
+                    <div id="resultsContainer"></div>
+
+                    <div class="button-group">
+                        <button id="modifyThresholdBtn" class="btn btn-secondary">
+                            <span class="material-symbols-outlined">arrow_back</span>
+                            Modify Threshold
+                        </button>
+                        <button id="applyChangesBtn" class="btn btn-orange" style="font-size:16px; padding:14px 28px;">
+                            <span class="material-symbols-outlined">check_circle</span>
+                            APPLY CHANGES
+                        </button>
+                        <button id="downloadExcelBtn" class="btn btn-gold hidden">
+                            <span class="material-symbols-outlined">download</span>
+                            Download Excel
+                        </button>
+                        <button id="downloadCSVBtn" class="btn btn-success hidden">
+                            <span class="material-symbols-outlined">download</span>
+                            Download CSV
+                        </button>
+                        <button id="startOverBtn" class="btn btn-secondary">
+                            <span class="material-symbols-outlined">refresh</span>
+                            Start Over
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="page-footer">
+            <p style="margin: 0; font-weight: 700;">National Malaria Control Programme</p>
+            <p>Ministry of Health and Sanitation, Sierra Leone</p>
+            <p style="font-size: 10px; margin-top:10px;">© 2025 Informatics Consultancy Firm-Sierra Leone (ICF-SL)</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let dhis2Data = null;
+        let mflData = null;
+        let originalMflData = null;
+        let matchingResults = null;
+        let dhis2FileName = '';
+        let mflFileName = '';
+        let changesApplied = false;
+        let dhis2UniqueValues = [];
+        let mflUniqueValues = [];
+        
+        // Chart instances
+        let barChart = null;
+        let doughnutChart = null;
+        let pieChart = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('dhis2FileInput').addEventListener('change', e => handleFileUpload(e, 'dhis2'));
+            document.getElementById('mflFileInput').addEventListener('change', e => handleFileUpload(e, 'mfl'));
+            document.getElementById('proceedToRenameBtn').addEventListener('click', () => showStep(2));
+            document.getElementById('applyRenamingBtn').addEventListener('click', applyRenaming);
+            document.getElementById('skipRenamingBtn').addEventListener('click', () => { setupColumnSelection(); showStep(3); });
+            document.getElementById('performMatchingBtn').addEventListener('click', performMatching);
+            document.getElementById('modifyThresholdBtn').addEventListener('click', () => { changesApplied = false; showStep(3); });
+            document.getElementById('applyChangesBtn').addEventListener('click', applyChanges);
+            document.getElementById('downloadExcelBtn').addEventListener('click', downloadExcel);
+            document.getElementById('downloadCSVBtn').addEventListener('click', downloadCSV);
+            document.getElementById('startOverBtn').addEventListener('click', startOver);
+            document.getElementById('threshold').addEventListener('input', updateThresholdValue);
+        });
+
+        function showAlert(message, type = 'info') {
+            const icons = {
+                success: 'check_circle',
+                error: 'error',
+                info: 'info',
+                warning: 'warning'
+            };
+            const container = document.getElementById('alertContainer');
+            container.innerHTML = `<div class="alert alert-${type}"><span class="material-symbols-outlined">${icons[type]}</span><span>${message}</span></div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+
+        function updateThresholdValue() {
+            document.getElementById('thresholdValue').textContent = document.getElementById('threshold').value;
+        }
+
+        function showStep(stepNumber) {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`step${i}`).classList.add('hidden');
+                document.getElementById(`stepBadge${i}`).classList.remove('active', 'completed');
+            }
+            for (let i = 1; i < stepNumber; i++) {
+                document.getElementById(`stepBadge${i}`).classList.add('completed');
+            }
+            document.getElementById(`step${stepNumber}`).classList.remove('hidden');
+            document.getElementById(`stepBadge${stepNumber}`).classList.add('active');
+        }
+
+        function handleFileUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const fileName = file.name;
+            const ext = fileName.split('.').pop().toLowerCase();
+            const statusEl = document.getElementById(`${type}FileStatus`);
+            
+            statusEl.innerHTML = '<span class="file-status pending"><span class="material-symbols-outlined" style="font-size:16px;">hourglass_empty</span> Loading...</span>';
+
+            if (ext === 'csv') {
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        if (type === 'dhis2') {
+                            dhis2Data = results.data;
+                            dhis2FileName = fileName;
+                        } else {
+                            mflData = results.data;
+                            originalMflData = JSON.parse(JSON.stringify(results.data));
+                            mflFileName = fileName;
+                        }
+                        statusEl.innerHTML = `<span class="file-status loaded"><span class="material-symbols-outlined" style="font-size:16px;">check</span> ${fileName} (${results.data.length} facilities)</span>`;
+                        checkIfReadyToProceed();
+                    },
+                    error: function(error) {
+                        showAlert('Error reading CSV: ' + error.message, 'error');
+                        statusEl.innerHTML = '';
+                    }
+                });
+            } else if (['xlsx', 'xls'].includes(ext)) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                        
+                        if (type === 'dhis2') {
+                            dhis2Data = jsonData;
+                            dhis2FileName = fileName;
+                        } else {
+                            mflData = jsonData;
+                            originalMflData = JSON.parse(JSON.stringify(jsonData));
+                            mflFileName = fileName;
+                        }
+                        statusEl.innerHTML = `<span class="file-status loaded"><span class="material-symbols-outlined" style="font-size:16px;">check</span> ${fileName} (${jsonData.length} facilities)</span>`;
+                        checkIfReadyToProceed();
+                    } catch (error) {
+                        showAlert('Error reading Excel: ' + error.message, 'error');
+                        statusEl.innerHTML = '';
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+        }
+
+        function checkIfReadyToProceed() {
+            if (dhis2Data && mflData) {
+                document.getElementById('proceedContainer').classList.remove('hidden');
+                setupRenaming();
+                showAlert('Both files loaded successfully! Click "Proceed" to continue.', 'success');
+            }
+        }
+
+        function setupRenaming() {
+            ['dhis2', 'mfl'].forEach(type => {
+                const data = type === 'dhis2' ? dhis2Data : mflData;
+                const container = document.getElementById(`${type}Renaming`);
+                const columns = Object.keys(data[0]);
+                
+                let html = '';
+                columns.forEach(col => {
+                    html += `
+                        <div class="rename-grid">
+                            <span style="font-size:13px;">${col}</span>
+                            <span class="arrow">→</span>
+                            <input type="text" class="rename-input ${type}-rename" data-original="${col}" value="${col}">
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            });
+        }
+
+        function applyRenaming() {
+            ['dhis2', 'mfl'].forEach(type => {
+                const data = type === 'dhis2' ? dhis2Data : mflData;
+                const inputs = document.querySelectorAll(`.${type}-rename`);
+                const columnMap = {};
+                
+                inputs.forEach(input => {
+                    columnMap[input.dataset.original] = input.value.trim() || input.dataset.original;
+                });
+                
+                const renamedData = data.map(row => {
+                    const newRow = {};
+                    Object.entries(row).forEach(([key, value]) => {
+                        newRow[columnMap[key] || key] = value;
+                    });
+                    return newRow;
+                });
+                
+                if (type === 'dhis2') {
+                    dhis2Data = renamedData;
+                } else {
+                    mflData = renamedData;
+                    originalMflData = JSON.parse(JSON.stringify(renamedData));
+                }
+            });
+            
+            setupColumnSelection();
+            showStep(3);
+            showAlert('Column renaming applied!', 'success');
+        }
+
+        function setupColumnSelection() {
+            const dhis2Select = document.getElementById('dhis2Column');
+            const mflSelect = document.getElementById('mflColumn');
+            
+            dhis2Select.innerHTML = '<option value="">-- Select Column --</option>';
+            mflSelect.innerHTML = '<option value="">-- Select Column --</option>';
+            
+            Object.keys(dhis2Data[0]).forEach(col => {
+                dhis2Select.innerHTML += `<option value="${col}">${col}</option>`;
+            });
+            
+            Object.keys(mflData[0]).forEach(col => {
+                mflSelect.innerHTML += `<option value="${col}">${col}</option>`;
+            });
+            
+            const namePatterns = ['name', 'facility', 'hf', 'location', 'site', 'area', 'district', 'chiefdom', 'org', 'unit'];
+            
+            [dhis2Select, mflSelect].forEach(select => {
+                const data = select === dhis2Select ? dhis2Data : mflData;
+                const cols = Object.keys(data[0]);
+                
+                for (const col of cols) {
+                    const colLower = col.toLowerCase();
+                    if (namePatterns.some(p => colLower.includes(p))) {
+                        select.value = col;
+                        break;
+                    }
+                }
+            });
+        }
+
+        let matchColDhis2 = '';
+        let matchColMfl = '';
+
+        function performMatching() {
+            const dhis2Col = document.getElementById('dhis2Column').value;
+            const mflCol = document.getElementById('mflColumn').value;
+            const threshold = parseInt(document.getElementById('threshold').value);
+            
+            if (!dhis2Col || !mflCol) {
+                showAlert('Please select columns for both datasets', 'error');
+                return;
+            }
+            
+            matchColDhis2 = dhis2Col;
+            matchColMfl = mflCol;
+            changesApplied = false;
+            
+            // Reset MFL data to original
+            mflData = JSON.parse(JSON.stringify(originalMflData));
+            
+            // Reset button visibility
+            document.getElementById('applyChangesBtn').classList.remove('hidden');
+            document.getElementById('downloadExcelBtn').classList.add('hidden');
+            document.getElementById('downloadCSVBtn').classList.add('hidden');
+            
+            showStep(4);
+            document.getElementById('resultsStats').innerHTML = '';
+            document.getElementById('dhis2ValuesContainer').innerHTML = '';
+            document.getElementById('overlapStats').innerHTML = '';
+            document.getElementById('resultsContainer').innerHTML = `
+                <div style="text-align:center; padding:2rem;">
+                    <div class="loading-spinner"></div>
+                    <p id="matchProgress" style="margin-top:1rem; color:#004080; font-weight:700;">Extracting unique facility names...</p>
+                </div>
+            `;
+            
+            // Clear existing charts
+            destroyCharts();
+            
+            setTimeout(() => {
+                try {
+                    // Extract unique values
+                    dhis2UniqueValues = [...new Set(
+                        dhis2Data.map(r => String(r[dhis2Col] || '').trim()).filter(v => v)
+                    )].sort();
+                    
+                    mflUniqueValues = [...new Set(
+                        mflData.map(r => String(r[mflCol] || '').trim()).filter(v => v)
+                    )].sort();
+                    
+                    document.getElementById('matchProgress').textContent = 
+                        `Found ${dhis2UniqueValues.length} DHIS2 facilities, ${mflUniqueValues.length} MFL facilities. Matching...`;
+                    
+                    setTimeout(() => {
+                        matchingResults = matchUniqueValues(mflUniqueValues, dhis2UniqueValues, threshold, mflCol);
+                        displayResults(threshold);
+                        showAlert(`Matching complete! Threshold: ${threshold}%`, 'success');
+                    }, 50);
+                    
+                } catch (error) {
+                    showAlert('Error during matching: ' + error.message, 'error');
+                }
+            }, 50);
+        }
+
+        function matchUniqueValues(mflUnique, dhis2Unique, threshold, mflCol) {
+            const dhis2LowerMap = dhis2Unique.map(v => ({ original: v, lower: v.toLowerCase() }));
+            
+            const results = [];
+            
+            mflUnique.forEach(mflValue => {
+                const mflLower = mflValue.toLowerCase();
+                
+                let bestMatch = null;
+                let bestScore = 0;
+                
+                for (const dhis2 of dhis2LowerMap) {
+                    if (mflLower === dhis2.lower) {
+                        bestMatch = dhis2.original;
+                        bestScore = 100;
+                        break;
+                    }
+                    
+                    const score = jaroWinkler(mflLower, dhis2.lower) * 100;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMatch = dhis2.original;
+                    }
+                }
+                
+                const roundedScore = Math.round(bestScore);
+                const isMatch = roundedScore >= threshold;
+                
+                results.push({
+                    Name_in_MFL: mflValue,
+                    Name_in_DHIS2: bestMatch || '',
+                    Match_Score: roundedScore,
+                    Match_Status: isMatch ? 'MATCH' : 'UNMATCH',
+                    Final_Value: isMatch ? bestMatch : mflValue
+                });
+            });
+            
+            // Sort: Matches first by score desc, then unmatches by score desc
+            results.sort((a, b) => {
+                if (a.Match_Status !== b.Match_Status) {
+                    return a.Match_Status === 'MATCH' ? -1 : 1;
+                }
+                return b.Match_Score - a.Match_Score;
+            });
+            
+            return results;
+        }
+
+        function jaroWinkler(s1, s2) {
+            if (s1 === s2) return 1;
+            if (!s1 || !s2) return 0;
+            
+            const len1 = s1.length;
+            const len2 = s2.length;
+            
+            const matchWindow = Math.floor(Math.max(len1, len2) / 2) - 1;
+            const s1Matches = new Array(len1).fill(false);
+            const s2Matches = new Array(len2).fill(false);
+            
+            let matches = 0;
+            let transpositions = 0;
+            
+            for (let i = 0; i < len1; i++) {
+                const start = Math.max(0, i - matchWindow);
+                const end = Math.min(i + matchWindow + 1, len2);
+                
+                for (let j = start; j < end; j++) {
+                    if (s2Matches[j] || s1[i] !== s2[j]) continue;
+                    s1Matches[i] = true;
+                    s2Matches[j] = true;
+                    matches++;
+                    break;
+                }
+            }
+            
+            if (matches === 0) return 0;
+            
+            let k = 0;
+            for (let i = 0; i < len1; i++) {
+                if (!s1Matches[i]) continue;
+                while (!s2Matches[k]) k++;
+                if (s1[i] !== s2[k]) transpositions++;
+                k++;
+            }
+            
+            const jaro = (matches / len1 + matches / len2 + (matches - transpositions / 2) / matches) / 3;
+            
+            let prefix = 0;
+            for (let i = 0; i < Math.min(len1, len2, 4); i++) {
+                if (s1[i] === s2[i]) prefix++;
+                else break;
+            }
+            
+            return jaro + 0.1 * prefix * (1 - jaro);
+        }
+        
+        function destroyCharts() {
+            if (barChart) { barChart.destroy(); barChart = null; }
+            if (doughnutChart) { doughnutChart.destroy(); doughnutChart = null; }
+            if (pieChart) { pieChart.destroy(); pieChart = null; }
+        }
+
+        function displayResults(threshold) {
+            const uniqueDhis2Count = dhis2UniqueValues.length;
+            const uniqueMflCount = mflUniqueValues.length;
+            const matches = matchingResults.filter(r => r.Match_Status === 'MATCH').length;
+            const unmatches = uniqueMflCount - matches;
+            
+            // Calculate overlap statistics
+            const matchedMflNames = new Set(matchingResults.filter(r => r.Match_Status === 'MATCH').map(r => r.Name_in_DHIS2));
+            const inBoth = matchedMflNames.size;
+            const inMflOnly = unmatches;
+            const inDhis2Only = uniqueDhis2Count - inBoth;
+            
+            // Display overlap stats cards
+            document.getElementById('overlapStats').innerHTML = `
+                <div class="overlap-stat-card dhis2">
+                    <div class="stat-icon"><span class="material-symbols-outlined">database</span></div>
+                    <div class="stat-label">Total DHIS2 Facilities</div>
+                    <div class="stat-value">${uniqueDhis2Count.toLocaleString()}</div>
+                </div>
+                <div class="overlap-stat-card mfl">
+                    <div class="stat-icon"><span class="material-symbols-outlined">local_hospital</span></div>
+                    <div class="stat-label">Total MFL Facilities</div>
+                    <div class="stat-value">${uniqueMflCount.toLocaleString()}</div>
+                </div>
+                <div class="overlap-stat-card both">
+                    <div class="stat-icon"><span class="material-symbols-outlined">link</span></div>
+                    <div class="stat-label">In Both (Matched)</div>
+                    <div class="stat-value">${inBoth.toLocaleString()}</div>
+                </div>
+                <div class="overlap-stat-card dhis2-only">
+                    <div class="stat-icon"><span class="material-symbols-outlined">remove_circle_outline</span></div>
+                    <div class="stat-label">DHIS2 Only</div>
+                    <div class="stat-value">${inDhis2Only.toLocaleString()}</div>
+                </div>
+                <div class="overlap-stat-card mfl-only">
+                    <div class="stat-icon"><span class="material-symbols-outlined">help_outline</span></div>
+                    <div class="stat-label">MFL Only (Unmatched)</div>
+                    <div class="stat-value">${inMflOnly.toLocaleString()}</div>
+                </div>
+            `;
+            
+            // Create charts
+            createCharts(uniqueDhis2Count, uniqueMflCount, inBoth, inDhis2Only, inMflOnly, matches, unmatches);
+            
+            // Stats summary
+            document.getElementById('resultsStats').innerHTML = `
+                <div class="stats-card"><h4>Threshold</h4><div class="value">${threshold}%</div></div>
+                <div class="stats-card" style="border-color:#17a2b8;"><h4>Unique DHIS2</h4><div class="value" style="color:#17a2b8;">${uniqueDhis2Count}</div></div>
+                <div class="stats-card" style="border-color:#28a745;"><h4>Unique MFL</h4><div class="value" style="color:#28a745;">${uniqueMflCount}</div></div>
+                <div class="stats-card success"><h4>Matched (≥${threshold}%)</h4><div class="value">${matches}</div></div>
+                <div class="stats-card warning"><h4>Unmatched (<${threshold}%)</h4><div class="value">${unmatches}</div></div>
+            `;
+            
+            // Show DHIS2 values for reference
+            document.getElementById('dhis2ValuesContainer').innerHTML = `
+                <div class="reference-values-box">
+                    <h5><span class="material-symbols-outlined">list</span> Reference: All DHIS2 Facility Names (${uniqueDhis2Count} facilities)</h5>
+                    <div class="reference-values-list">
+                        ${dhis2UniqueValues.map(v => `<span>${escapeHtml(v)}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+            
+            let html = `
+                <div class="alert alert-info">
+                    <span class="material-symbols-outlined">info</span>
+                    <span><strong>Matching Logic:</strong> If Score ≥ ${threshold}% → <span style="color:#28a745; font-weight:700;">MATCH</span> (use DHIS2 name). If Score < ${threshold}% → <span style="color:#dc3545; font-weight:700;">UNMATCH</span> (keep MFL name). You can manually edit the "Final Value" column before applying changes.</span>
+                </div>
+            `;
+            
+            html += '<div class="table-container"><table class="results-table">';
+            html += `<thead><tr>
+                <th>Name in MFL</th>
+                <th>Best Match in DHIS2</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Final Value (Editable)</th>
+            </tr></thead><tbody>`;
+            
+            matchingResults.forEach((row, idx) => {
+                const rowClass = row.Match_Status === 'MATCH' ? 'match' : 'unmatch';
+                
+                html += `<tr class="${rowClass}" id="row-${idx}">`;
+                html += `<td class="value-cell mfl">${escapeHtml(row.Name_in_MFL)}</td>`;
+                html += `<td class="value-cell dhis2">${escapeHtml(row.Name_in_DHIS2)}</td>`;
+                html += `<td><strong>${row.Match_Score}%</strong></td>`;
+                html += `<td><span class="match-badge ${row.Match_Status.toLowerCase()}">${row.Match_Status}</span></td>`;
+                html += `<td><input type="text" class="rename-input final-value-input" data-idx="${idx}" value="${escapeHtml(row.Final_Value)}" style="width:100%;"></td>`;
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table></div>';
+            
+            document.getElementById('resultsContainer').innerHTML = html;
+        }
+        
+        function createCharts(dhis2Count, mflCount, inBoth, dhis2Only, mflOnly, matches, unmatches) {
+            // Destroy existing charts
+            destroyCharts();
+            
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#fff',
+                            font: { family: 'Oswald', size: 11 }
+                        }
+                    }
+                }
+            };
+            
+            // Bar Chart - Facility Counts
+            const barCtx = document.getElementById('barChart').getContext('2d');
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['DHIS2', 'MFL', 'In Both', 'DHIS2 Only', 'MFL Only'],
+                    datasets: [{
+                        label: 'Facility Count',
+                        data: [dhis2Count, mflCount, inBoth, dhis2Only, mflOnly],
+                        backgroundColor: [
+                            'rgba(23, 162, 184, 0.8)',
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(111, 66, 193, 0.8)',
+                            'rgba(253, 126, 20, 0.8)',
+                            'rgba(232, 62, 140, 0.8)'
+                        ],
+                        borderColor: [
+                            '#17a2b8',
+                            '#28a745',
+                            '#6f42c1',
+                            '#fd7e14',
+                            '#e83e8c'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#aaa', font: { family: 'Oswald' } },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#aaa', font: { family: 'Oswald', size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+            
+            // Doughnut Chart - Overlap Distribution
+            const doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
+            doughnutChart = new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['In Both', 'DHIS2 Only', 'MFL Only'],
+                    datasets: [{
+                        data: [inBoth, dhis2Only, mflOnly],
+                        backgroundColor: [
+                            'rgba(111, 66, 193, 0.85)',
+                            'rgba(253, 126, 20, 0.85)',
+                            'rgba(232, 62, 140, 0.85)'
+                        ],
+                        borderColor: ['#6f42c1', '#fd7e14', '#e83e8c'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    cutout: '55%',
+                    plugins: {
+                        ...chartOptions.plugins,
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#fff',
+                                font: { family: 'Oswald', size: 10 },
+                                padding: 10
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Pie Chart - Match Status
+            const pieCtx = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Matched', 'Unmatched'],
+                    datasets: [{
+                        data: [matches, unmatches],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.85)',
+                            'rgba(220, 53, 69, 0.85)'
+                        ],
+                        borderColor: ['#28a745', '#dc3545'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#fff',
+                                font: { family: 'Oswald', size: 11 },
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function applyChanges() {
+            if (!matchingResults) {
+                showAlert('No results to apply', 'error');
+                return;
+            }
+            
+            // Get user-edited final values
+            const inputs = document.querySelectorAll('.final-value-input');
+            inputs.forEach(input => {
+                const idx = parseInt(input.dataset.idx);
+                matchingResults[idx].Final_Value = input.value.trim();
+            });
+            
+            // Create mapping: MFL value → final value
+            const mapping = {};
+            matchingResults.forEach(r => {
+                mapping[r.Name_in_MFL] = r.Final_Value;
+            });
+            
+            // Apply mapping to MFL data
+            mflData = originalMflData.map(row => {
+                const newRow = { ...row };
+                const originalValue = String(row[matchColMfl] || '').trim();
+                // Store original if not already stored
+                if (!newRow[matchColMfl + '_Original']) {
+                    newRow[matchColMfl + '_Original'] = originalValue;
+                }
+                // Replace with final value
+                newRow[matchColMfl] = mapping[originalValue] || originalValue;
+                return newRow;
+            });
+            
+            changesApplied = true;
+            
+            // Update all rows to show applied status
+            matchingResults.forEach((row, idx) => {
+                const tableRow = document.getElementById(`row-${idx}`);
+                if (tableRow) {
+                    tableRow.classList.remove('match', 'unmatch');
+                    tableRow.classList.add('applied');
+                    const badge = tableRow.querySelector('.match-badge');
+                    if (badge) {
+                        badge.classList.remove('match', 'unmatch');
+                        badge.classList.add('applied');
+                        badge.textContent = 'APPLIED';
+                    }
+                }
+            });
+            
+            // Update stats
+            const statsContainer = document.getElementById('resultsStats');
+            statsContainer.innerHTML += `
+                <div class="stats-card" style="background:linear-gradient(135deg, #cce5ff 0%, #b8daff 100%); border-color:#007bff;">
+                    <h4>Status</h4>
+                    <div class="value" style="color:#007bff; font-size:1rem;">APPLIED</div>
+                </div>
+            `;
+            
+            // Show download buttons, hide apply button
+            document.getElementById('applyChangesBtn').classList.add('hidden');
+            document.getElementById('downloadExcelBtn').classList.remove('hidden');
+            document.getElementById('downloadCSVBtn').classList.remove('hidden');
+            
+            showAlert('Changes applied successfully! You can now download the standardized MFL data.', 'success');
+        }
+
+        function downloadExcel() {
+            if (!changesApplied) {
+                showAlert('Please apply changes first before downloading', 'warning');
+                return;
+            }
+            
+            const wb = XLSX.utils.book_new();
+            
+            // Sheet 1: Standardized MFL Data
+            const ws1 = XLSX.utils.json_to_sheet(mflData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Standardized MFL Data');
+            
+            // Sheet 2: Mapping Reference
+            const mappingData = matchingResults.map(r => ({
+                'Name in MFL': r.Name_in_MFL,
+                'Name in DHIS2': r.Name_in_DHIS2,
+                'Match Score': r.Match_Score + '%',
+                'Match Status': r.Match_Status,
+                'Final Value Applied': r.Final_Value
+            }));
+            const ws2 = XLSX.utils.json_to_sheet(mappingData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Facility Mapping Reference');
+            
+            // Sheet 3: DHIS2 Values Reference
+            const dhis2RefData = dhis2UniqueValues.map(v => ({ 'DHIS2 Facility Name': v }));
+            const ws3 = XLSX.utils.json_to_sheet(dhis2RefData);
+            XLSX.utils.book_append_sheet(wb, ws3, 'DHIS2 Reference');
+            
+            // Sheet 4: Overlap Analysis
+            const matchedDhis2Names = new Set(matchingResults.filter(r => r.Match_Status === 'MATCH').map(r => r.Name_in_DHIS2));
+            const dhis2OnlyList = dhis2UniqueValues.filter(v => !matchedDhis2Names.has(v));
+            const mflOnlyList = matchingResults.filter(r => r.Match_Status === 'UNMATCH').map(r => r.Name_in_MFL);
+            
+            const maxLen = Math.max(dhis2OnlyList.length, mflOnlyList.length);
+            const overlapData = [];
+            for (let i = 0; i < maxLen; i++) {
+                overlapData.push({
+                    'DHIS2 Only (Not in MFL)': dhis2OnlyList[i] || '',
+                    'MFL Only (Unmatched)': mflOnlyList[i] || ''
+                });
+            }
+            const ws4 = XLSX.utils.json_to_sheet(overlapData);
+            XLSX.utils.book_append_sheet(wb, ws4, 'Gap Analysis');
+            
+            XLSX.writeFile(wb, 'mfl_dhis2_harmonized_data.xlsx');
+            showAlert('Excel file downloaded successfully!', 'success');
+        }
+
+        function downloadCSV() {
+            if (!changesApplied) {
+                showAlert('Please apply changes first before downloading', 'warning');
+                return;
+            }
+            
+            const csv = Papa.unparse(mflData);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'mfl_dhis2_harmonized_data.csv';
+            a.click();
+            showAlert('CSV file downloaded successfully!', 'success');
+        }
+
+        function startOver() {
+            dhis2Data = null;
+            mflData = null;
+            originalMflData = null;
+            matchingResults = null;
+            changesApplied = false;
+            dhis2UniqueValues = [];
+            mflUniqueValues = [];
+            
+            destroyCharts();
+            
+            document.getElementById('dhis2FileInput').value = '';
+            document.getElementById('mflFileInput').value = '';
+            document.getElementById('dhis2FileStatus').innerHTML = '';
+            document.getElementById('mflFileStatus').innerHTML = '';
+            document.getElementById('proceedContainer').classList.add('hidden');
+            
+            showStep(1);
+            showAlert('Reset complete. Upload new files to start.', 'info');
+        }
+    </script>
+</body>
+</html>
